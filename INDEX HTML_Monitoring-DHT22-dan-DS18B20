@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring Hidroponik</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#1e293b}
+header{background:#14532d;color:white;padding:25px}
+header h1{margin:0 0 8px}
+main{max-width:1100px;margin:auto;padding:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px #0001}
+.card h3{margin-top:0;color:#64748b;font-size:15px}
+.value{font-size:32px;font-weight:bold;color:#166534}
+section{margin-bottom:25px}
+h2{font-size:20px}
+.status{font-size:13px;color:#64748b}
+.dikw{text-align:center;padding:15px;color:white;margin:8px auto;border-radius:6px}
+.data{background:#0f766e;width:100%}
+.info{background:#0891b2;width:80%}
+.knowledge{background:#2563eb;width:60%}
+.wisdom{background:#7c3aed;width:40%}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<h1>Monitoring Hidroponik</h1>
+<p>Monitoring Suhu Udara, Kelembapan, dan Suhu Larutan</p>
+<span id="status">Menghubungkan ke Blynk...</span>
+</header>
+
+<main>
+<section>
+<h2>Data Hasil Sensor</h2>
+<div class="grid">
+<div class="card">
+<h3>Suhu Udara</h3>
+<div class="value" id="v0">-- °C</div>
+<p class="status">Sensor DHT22</p>
+</div>
+<div class="card">
+<h3>Kelembapan Udara</h3>
+<div class="value" id="v1">-- %</div>
+<p class="status">Sensor DHT22</p>
+</div>
+<div class="card">
+<h3>Suhu Air</h3>
+<div class="value" id="v2">-- °C</div>
+<p class="status">Sensor DS18B20</p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Key Performance Indicator (KPI)</h2>
+<div class="grid">
+<div class="card">
+<h3>Jumlah Parameter Terbaca</h3>
+<div class="value" id="jumlah">0/3</div>
+</div>
+<div class="card">
+<h3>Rata-rata Suhu</h3>
+<div class="value" id="rata">-- °C</div>
+</div>
+<div class="card">
+<h3>Pembaruan Data</h3>
+<div class="value" id="update" style="font-size:20px">Menunggu</div>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Analisis DIKW</h2>
+<div class="card">
+<div class="dikw wisdom"><b>WISDOM</b><br><small>Pengambilan keputusan berdasarkan hasil analisis</small></div>
+<div class="dikw knowledge"><b>KNOWLEDGE</b><br><small>Interpretasi kondisi lingkungan</small></div>
+<div class="dikw info"><b>INFORMATION</b><br><small id="informasi">Menunggu data sensor</small></div>
+<div class="dikw data"><b>DATA</b><br><small id="data">Belum ada data</small></div>
+<p id="analisis" style="text-align:center">Menunggu pembacaan sensor untuk analisis.</p>
+</div>
+</section>
+
+</main>
+
+<footer>Dashboard Monitoring Hidroponik | ESP32 + Blynk</footer>
+
+<script>
+async function ambilData(){
+try{
+const response=await fetch('/.netlify/functions/sensors');
+if(!response.ok) throw new Error('Gagal mengambil data');
+
+const d=await response.json();
+
+const suhu=Number(d.V0);
+const lembap=Number(d.V1);
+const air=Number(d.V2);
+
+if(![suhu,lembap,air].every(Number.isFinite))
+throw new Error('Data sensor tidak valid');
+
+document.getElementById('v0').textContent=suhu.toFixed(2)+' °C';
+document.getElementById('v1').textContent=lembap.toFixed(2)+' %';
+document.getElementById('v2').textContent=air.toFixed(2)+' °C';
+
+document.getElementById('jumlah').textContent='3/3';
+document.getElementById('rata').textContent=((suhu+air)/2).toFixed(2)+' °C';
+document.getElementById('update').textContent=new Date().toLocaleTimeString('id-ID');
+
+document.getElementById('status').textContent='● Data berhasil diperbarui';
+document.getElementById('data').textContent=
+'Suhu udara '+suhu+' °C | Kelembapan '+lembap+'% | Suhu air '+air+' °C';
+
+document.getElementById('informasi').textContent=
+'Tiga parameter lingkungan berhasil diukur dan ditampilkan.';
+
+document.getElementById('analisis').textContent=
+'Data tersedia. Evaluasi kondisi budidaya berdasarkan standar lingkungan selada yang digunakan.';
+}catch(e){
+document.getElementById('status').textContent='● Data belum tersedia: '+e.message;
+}
+}
+
+ambilData();
+setInterval(ambilData,60000);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 exports.handler = async () => {
   const token = process.env.BLYNK_AUTH_TOKEN;
-  const server = process.env.BLYNK_SERVER || "https://sgp1.blynk.cloud";
+  const server = process.env.BLYNK_SERVER;
 
   if (!token) {
     return {

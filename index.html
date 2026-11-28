@@ -1,346 +1,61 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Monitoring Hidroponik Selada</title>
-<style>
-:root{--green:#14532d;--deep:#166534;--bg:#f1f5f9;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
-header{background:linear-gradient(120deg,#14532d,#166534);color:white;padding:24px max(18px,calc((100% - 1100px)/2))}
-header h1{margin:0 0 8px;font-size:26px}
-header p{margin:0 0 12px;color:#dcfce7}
-#status{display:inline-block;background:#dcfce7;color:#166534;padding:7px 12px;border-radius:20px;font-size:13px}
-main{max-width:1100px;margin:auto;padding:22px}
-section{margin-bottom:24px}
-h2{font-size:20px;margin:0 0 14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-.card{background:white;border:1px solid #edf2f7;padding:18px;border-radius:13px;box-shadow:0 3px 12px #0f172a0a}
-.card h3{margin:0 0 12px;color:var(--muted);font-size:14px;font-weight:600}
-.value{font-size:29px;font-weight:700;color:var(--deep);margin-bottom:8px}
-.small{font-size:12px;color:var(--muted);line-height:1.5}
-.tag{display:inline-block;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold}
-.ok{background:#dcfce7;color:#166534}
-.warn{background:#fef3c7;color:#92400e}
-.bad{background:#fee2e2;color:#991b1b}
-.dikw-card{padding:20px}
-.pyramid{width:min(100%,610px);margin:0 auto 20px;display:flex;flex-direction:column;align-items:center;gap:5px}
-.layer{color:white;text-align:center;padding:13px 12px;clip-path:polygon(50% 0,100% 100%,0 100%);height:78px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:13px;font-weight:bold}
-.layer span{font-size:11px;font-weight:normal;margin-top:4px}
-.wisdom{width:34%;background:#7c3aed}
-.knowledge{width:54%;background:#2563eb}
-.information{width:74%;background:#0891b2}
-.data{width:94%;background:#0f766e}
-.decision{border-left:5px solid #7c3aed;background:#f5f3ff;padding:16px;border-radius:8px;margin:12px 0}
-.decision h3{margin:0 0 8px;color:#5b21b6;font-size:16px}
-.decision p{margin:0;line-height:1.6}
-.dikw-text{line-height:1.6;margin:12px 0;font-size:14px}
-.range{font-size:13px;line-height:1.65;color:#475569}
-.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}
-.primary{background:#166534;color:white}
-.secondary{background:#475569;color:white}
-table{width:100%;border-collapse:collapse;font-size:13px;background:white}
-th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{background:#f8fafc;color:#475569}
-.table-wrap{overflow-x:auto;border-radius:10px}
-.refs li{margin:9px 0;line-height:1.5;font-size:13px}
-.refs a{color:#166534;overflow-wrap:anywhere}
-footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
-@media(max-width:600px){main{padding:14px}.value{font-size:25px}.layer{height:72px}.dikw-card{padding:13px}}
-</style>
-</head>
-<body>
-<header>
-<h1>Monitoring Hidroponik Selada</h1>
-<p>Monitoring lingkungan dan rekomendasi budidaya berbasis data sensor</p>
-<span id="status">Menghubungkan ke Blynk...</span>
-</header>
 
-<main>
-<section>
-<h2>Data Hasil Sensor</h2>
-<div class="grid">
-<div class="card">
-<h3>Suhu Larutan Nutrisi</h3>
-<div class="value" id="solution">-- °C</div>
-<span class="small">DS18B20 · Blynk V2</span>
-</div>
-<div class="card">
-<h3>Kelembapan Udara</h3>
-<div class="value" id="humidity">-- %</div>
-<span class="small">DHT22 · Blynk V1</span>
-</div>
-<div class="card">
-<h3>Suhu Udara</h3>
-<div class="value" id="air">-- °C</div>
-<span class="small">DHT22 · Blynk V0</span>
-</div>
-</div>
-</section>
+async function ambilData() {
+  const status = document.getElementById("status");
 
-<section>
-<h2>Status Kondisi Selada</h2>
-<div class="grid">
-<div class="card">
-<h3>Status Lingkungan</h3>
-<div id="overall" class="tag warn">Menunggu data</div>
-<p class="small" id="statusdetail">Status akan ditentukan dari rentang acuan.</p>
-</div>
-<div class="card">
-<h3>Parameter dalam Rentang Acuan</h3>
-<div class="value" id="inrange">0/3</div>
-<p class="small">Jumlah parameter yang berada dalam rentang acuan.</p>
-</div>
-<div class="card">
-<h3>Pembaruan Data</h3>
-<div class="value" id="updated" style="font-size:20px">Belum ada</div>
-<p class="small">Waktu saat dashboard menerima pembacaan terbaru dari Blynk. Pemeriksaan otomatis setiap 2 menit.</p>
-</div>
-</div>
-</section>
+  try {
+    status.textContent = "Mengambil data dari Blynk...";
 
-<section>
-<h2>Analisis DIKW</h2>
-<div class="card dikw-card">
-<div class="pyramid">
-<div class="layer wisdom">WISDOM<span>Keputusan</span></div>
-<div class="layer knowledge">KNOWLEDGE<span>Pengetahuan dan interpretasi</span></div>
-<div class="layer information">INFORMATION<span>Makna dari hasil sensor</span></div>
-<div class="layer data">DATA<span>Data sensor yang terukur</span></div>
-</div>
+    const response = await fetch(
+      "/.netlify/functions/sensors",
+      {
+        cache: "no-store"
+      }
+    );
 
-<div class="decision">
-<h3>WISDOM — Keputusan untuk selada</h3>
-<p id="decision">Menunggu data sensor.</p>
-</div>
+    const d = await response.json();
 
-<p class="dikw-text"><b>KNOWLEDGE — Pengetahuan:</b> <span id="knowledge">Menunggu data sensor.</span></p>
-<p class="dikw-text"><b>INFORMATION — Informasi:</b> <span id="information">Menunggu data sensor.</span></p>
-<p class="dikw-text"><b>DATA — Data mentah:</b> <span id="raw">Belum ada data.</span></p>
+    if (!response.ok) {
+      throw new Error(d.error || "Gagal mengambil data");
+    }
 
-<hr style="border:0;border-top:1px solid #e2e8f0;margin:18px 0">
+    // Pemetaan sesuai datastream Blynk
+    const suhuUdara = Number(d.V0);
+    const kelembapan = Number(d.V1);
+    const suhuLarutan = Number(d.V2);
 
-<h3 style="margin:0 0 8px;font-size:15px">Rentang Acuan Selada</h3>
-<div class="range">
-Suhu larutan nutrisi: <b>18–22°C</b><br>
-Suhu udara: <b>20–24°C</b><br>
-Kelembapan relatif: <b>60–70%</b><br><br>
-<small>Rentang ini merupakan acuan operasional dashboard berdasarkan penelitian budidaya selada, bukan batas universal untuk semua varietas, fase tumbuh, atau kondisi greenhouse. Sensor hanya mengukur tiga parameter ini; dashboard tidak mengukur pH, EC, oksigen terlarut, cahaya, atau kondisi akar.</small>
-</div>
-</div>
-</section>
+    if (
+      ![suhuUdara, kelembapan, suhuLarutan]
+        .every(Number.isFinite)
+    ) {
+      throw new Error("Data sensor tidak valid");
+    }
 
-<section>
-<h2>Riwayat Data Sensor</h2>
-<div class="card">
-<p class="small">Riwayat hingga 500 pembacaan terakhir disimpan pada browser/perangkat yang membuka dashboard ini. Data tidak tersimpan di server Netlify dan tidak otomatis tersinkron ke perangkat lain.</p>
-<div class="controls">
-<button class="primary" onclick="downloadCSV()">Download riwayat CSV</button>
-<button class="secondary" onclick="clearHistory()">Hapus riwayat browser</button>
-<button class="secondary" onclick="ambilData()">Ambil data sekarang</button>
-</div>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Waktu</th><th>Suhu larutan (°C)</th><th>Kelembapan (%)</th><th>Suhu udara (°C)</th><th>Status</th></tr>
-</thead>
-<tbody id="history"><tr><td colspan="5">Belum ada riwayat.</td></tr></tbody>
-</table>
-</div>
-</div>
-</section>
+    // Tampilkan data sensor
+    document.getElementById("v0").textContent =
+      suhuLarutan.toFixed(1) + " °C";
 
-<section>
-<h2>Daftar Pustaka dan Dasar Rentang Acuan</h2>
-<div class="card">
-<ol class="refs">
-<li>Thakulla, D., Dunn, B., Hu, B., Goad, C., &amp; Maness, N. (2021). <i>Nutrient Solution Temperature Affects Growth and °Brix Parameters of Seventeen Lettuce Cultivars Grown in an NFT Hydroponic System.</i> Horticulturae, 7(9), 321. Studi menguji larutan 18,3°C dan 21,1°C pada selada NFT. <a href="https://doi.org/10.3390/horticulturae7090321" target="_blank" rel="noopener">https://doi.org/10.3390/horticulturae7090321</a></li>
-<li>Pannico, A., Cimini, G., Quadri, C., Paradiso, R., Bucchieri, L., Rouphael, Y., &amp; De Pascale, S. (2022). <i>A Plant Characterization Unit for Closed Life Support: Hardware and Control Design for Atmospheric Systems.</i> Frontiers in Astronomy and Space Sciences, 9. Tabel kondisi budidaya selada mencantumkan suhu 20–24°C pada siang hari, 10–18°C pada malam hari, serta kelembapan relatif 60–80%. <a href="https://doi.org/10.3389/fspas.2022.820752" target="_blank" rel="noopener">https://doi.org/10.3389/fspas.2022.820752</a></li>
-<li><i>Current status of lettuce production in soilless culture: environmental conditions.</i> (2026). Frontiers in Horticulture. Ulasan menyebut suhu udara siang/malam sekitar 23–25/18–20°C dan kelembapan relatif 60–70% pada budidaya terkendali. <a href="https://www.frontiersin.org/journals/horticulture/articles/10.3389/fhort.2026.1776018/full" target="_blank" rel="noopener">Baca artikel</a></li>
-</ol>
-<p class="small">Catatan: kelembapan 60–70% dipilih sebagai target operasional yang lebih spesifik, sementara sumber 2022 memberi rentang lebih luas 60–80%. Rentang suhu larutan 18–22°C merangkum perlakuan 18,3°C dan 21,1°C yang diteliti, bukan klaim bahwa nilai di luar rentang langsung merusak tanaman.</p>
-</div>
-</section>
-</main>
+    document.getElementById("v1").textContent =
+      kelembapan.toFixed(1) + " %";
 
-<footer>Dashboard Monitoring Hidroponik Selada · ESP32 + Blynk + Netlify</footer>
+    document.getElementById("v2").textContent =
+      suhuUdara.toFixed(1) + " °C";
 
-<script>
-const HISTORY_KEY='lettuce_sensor_history_v1';
-const LIMIT=500;
-const REF={solution:[18,22],air:[20,24],humidity:[60,70]};
-let historyData=loadHistory();
+    // Jika elemen status dan update tersedia
+    if (document.getElementById("status")) {
+      status.textContent =
+        "● Data berhasil diperbarui";
+    }
 
-function loadHistory(){
-try{
-const x=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');
-return Array.isArray(x)?x:[];
-}catch(e){return[]}
-}
-function saveHistory(){
-try{localStorage.setItem(HISTORY_KEY,JSON.stringify(historyData))}catch(e){}
-}
-function stateOf(value,range){
-if(value<range[0]||value>range[1])return 'out';
-return 'in';
-}
-function statusOf(s,a,h){
-const states=[
-stateOf(s,REF.solution),
-stateOf(a,REF.air),
-stateOf(h,REF.humidity)
-];
-const n=states.filter(x=>x==='in').length;
-return {states,n,all:n===3};
-}
-function formatTime(iso){
-return new Date(iso).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'medium'});
-}
-function renderHistory(){
-const body=document.getElementById('history');
-if(!historyData.length){
-body.innerHTML='<tr><td colspan="5">Belum ada riwayat.</td></tr>';
-return;
-}
-body.innerHTML=historyData.slice().reverse().slice(0,30).map(r=>
-`<tr><td>${formatTime(r.time)}</td><td>${r.solution.toFixed(2)}</td><td>${r.humidity.toFixed(2)}</td><td>${r.air.toFixed(2)}</td><td>${r.status}</td></tr>`
-).join('');
-}
-function analyze(s,h,a){
-const res=statusOf(s,a,h);
-const issues=[];
+    if (document.getElementById("update")) {
+      document.getElementById("update").textContent =
+        new Date().toLocaleTimeString("id-ID");
+    }
 
-if(res.states[0]==='out')
-issues.push(s<REF.solution[0]?'suhu larutan lebih rendah dari acuan':'suhu larutan lebih tinggi dari acuan');
-
-if(res.states[1]==='out')
-issues.push(a<REF.air[0]?'suhu udara lebih rendah dari acuan':'suhu udara lebih tinggi dari acuan');
-
-if(res.states[2]==='out')
-issues.push(h<REF.humidity[0]?'kelembapan lebih rendah dari acuan':'kelembapan lebih tinggi dari acuan');
-
-let info=issues.length
-?'Parameter di luar rentang acuan: '+issues.join('; ')+'.'
-:'Ketiga parameter sensor berada dalam rentang acuan operasional selada.';
-
-let knowledge='Suhu larutan memengaruhi lingkungan perakaran dan pertumbuhan selada. Suhu udara serta kelembapan memengaruhi kondisi tajuk dan transpirasi. Interpretasi ini hanya mencakup parameter yang diukur.';
-let actions=[];
-
-if(res.states[0]==='out')
-actions.push(s>REF.solution[1]
-?'Periksa panas reservoir, lindungi wadah nutrisi dari matahari langsung, dan tingkatkan sirkulasi larutan.'
-:'Hindari larutan terlalu dingin; pantau kembali suhu reservoir dan kondisi lingkungan.');
-
-if(res.states[1]==='out')
-actions.push(a>REF.air[1]
-?'Kurangi panas di area tanam dengan ventilasi atau naungan yang sesuai.'
-:'Pantau suhu area tanam dan hindari pendinginan berlebihan.');
-
-if(res.states[2]==='out')
-actions.push(h>REF.humidity[1]
-?'Tingkatkan ventilasi/sirkulasi udara dan hindari tajuk terlalu rapat.'
-:'Pantau kelembapan; jika terlalu rendah, kurangi kondisi yang membuat udara sangat kering.');
-
-if(!actions.length)
-actions.push('Pertahankan kondisi lingkungan saat ini dan lanjutkan pemantauan berkala.');
-
-return {res,info,knowledge,decision:actions.join(' '),issues};
+  } catch (error) {
+    status.textContent =
+      "● Gagal terhubung: " + error.message;
+  }
 }
 
-async function ambilData(){
-const status=document.getElementById('status');
-try{
-const response=await fetch('/.netlify/functions/sensors',{cache:'no-store'});
-if(!response.ok)throw new Error('Endpoint sensor memberi status '+response.status);
-const d=await response.json();
-
-// Blynk: V0 suhu udara, V1 kelembapan, V2 suhu larutan
-const air=Number(d.V0);
-const humidity=Number(d.V1);
-const solution=Number(d.V2);
-
-if(![air,humidity,solution].every(Number.isFinite))
-throw new Error('Nilai sensor tidak valid');
-
-const result=analyze(solution,humidity,air);
-
-document.getElementById('solution').textContent=solution.toFixed(2)+' °C';
-document.getElementById('humidity').textContent=humidity.toFixed(2)+' %';
-document.getElementById('air').textContent=air.toFixed(2)+' °C';
-document.getElementById('inrange').textContent=result.res.n+'/3';
-
-const overall=document.getElementById('overall');
-overall.textContent=result.res.all?'SESUAI ACUAN':'PERLU PERHATIAN';
-overall.className='tag '+(result.res.all?'ok':'bad');
-
-document.getElementById('statusdetail').textContent=result.res.all
-?'Semua parameter terukur berada dalam rentang acuan.'
-:result.res.n+' dari 3 parameter berada dalam rentang acuan.';
-
-const now=new Date();
-document.getElementById('updated').textContent=now.toLocaleTimeString('id-ID');
-document.getElementById('decision').textContent=result.decision;
-document.getElementById('knowledge').textContent=result.knowledge;
-document.getElementById('information').textContent=result.info;
-document.getElementById('raw').textContent=
-`Suhu larutan ${solution.toFixed(2)}°C; kelembapan ${humidity.toFixed(2)}%; suhu udara ${air.toFixed(2)}°C.`;
-
-const record={
-time:now.toISOString(),
-solution,humidity,air,
-status:result.res.all?'Sesuai acuan':'Perlu perhatian'
-};
-
-if(!historyData.length||now.getTime()-new Date(historyData[historyData.length-1].time).getTime()>5000){
-historyData.push(record);
-if(historyData.length>LIMIT)historyData=historyData.slice(-LIMIT);
-saveHistory();
-renderHistory();
-}
-
-status.textContent='● Data sensor berhasil diperbarui';
-}catch(e){
-status.textContent='● Data belum tersedia: '+e.message;
-}
-}
-
-function downloadCSV(){
-if(!historyData.length){
-alert('Belum ada riwayat untuk diunduh.');
-return;
-}
-const rows=[
-['Waktu','Suhu larutan (C)','Kelembapan (%)','Suhu udara (C)','Status'],
-...historyData.map(r=>[formatTime(r.time),r.solution,r.humidity,r.air,r.status])
-];
-const csv='\uFEFF'+rows.map(row=>
-row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')
-).join('\r\n');
-
-const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
-const url=URL.createObjectURL(blob);
-const a=document.createElement('a');
-a.href=url;
-a.download='riwayat-sensor-selada.csv';
-document.body.appendChild(a);
-a.click();
-a.remove();
-URL.revokeObjectURL(url);
-}
-
-function clearHistory(){
-if(confirm('Hapus riwayat yang tersimpan di browser ini?')){
-historyData=[];
-saveHistory();
-renderHistory();
-}
-}
-
-renderHistory();
 ambilData();
-setInterval(ambilData,120000);
-</script>
-</body>
-</html>
+setInterval(ambilData, 120000);

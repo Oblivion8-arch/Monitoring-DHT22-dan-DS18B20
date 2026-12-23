@@ -1,125 +1,863 @@
 
-exports.handler = async function (event, context) {
-  const token = process.env.BLYNK_AUTH_TOKEN;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring Hidroponik Selada</title>
 
-  if (!token) {
-    return {
-      statusCode: 500,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store"
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+header {
+  background: #14532d;
+  color: white;
+  padding: 25px;
+}
+
+header h1 { margin: 0 0 8px; }
+header p { margin: 0 0 12px; }
+
+#status {
+  display: inline-block;
+  background: #dcfce7;
+  color: #166534;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 22px;
+}
+
+section { margin-bottom: 25px; }
+
+h2 {
+  font-size: 21px;
+  margin-bottom: 15px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+}
+
+.card h3 {
+  margin-top: 0;
+  color: #64748b;
+  font-size: 15px;
+}
+
+.value {
+  font-size: 30px;
+  font-weight: bold;
+  color: #166534;
+  margin: 10px 0;
+}
+
+.status-text {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.badge {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.good { background: #dcfce7; color: #166534; }
+.warning { background: #fef3c7; color: #92400e; }
+.danger { background: #fee2e2; color: #991b1b; }
+
+/* Grafik */
+.chart-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+  margin-bottom: 16px;
+}
+
+.chart-area {
+  position: relative;
+  width: 100%;
+  height: 260px;
+}
+
+.chart-note {
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+/* DIKW */
+.dikw-container {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+}
+
+.dikw {
+  padding: 20px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  color: #ffffff !important;
+}
+
+.dikw:last-child { margin-bottom: 0; }
+
+.dikw h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: #ffffff !important;
+}
+
+.dikw p {
+  margin: 0;
+  line-height: 1.7;
+  color: #ffffff !important;
+}
+
+.data { background: #0f766e; }
+.info { background: #0891b2; }
+.knowledge { background: #2563eb; }
+.wisdom { background: #7c3aed; }
+
+.dikw * { color: #ffffff !important; }
+
+/* Riwayat */
+.history-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+}
+
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px 0;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.download-btn { background: #166534; color: white; }
+.clear-btn { background: #475569; color: white; }
+
+.table-wrapper {
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: #f8fafc;
+  color: #475569;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  header { padding: 20px; }
+  main { padding: 15px; }
+  .value { font-size: 26px; }
+  .dikw-container { padding: 12px; }
+  .dikw { padding: 16px; }
+  .chart-card { padding: 14px; }
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<header>
+  <h1>Monitoring Hidroponik Selada</h1>
+  <p>Monitoring lingkungan dan rekomendasi budidaya berbasis data sensor</p>
+  <span id="status">Menghubungkan ke Blynk...</span>
+</header>
+
+<main>
+
+<section>
+  <h2>Data Hasil Sensor</h2>
+  <div class="grid">
+
+    <div class="card">
+      <h3>Suhu Larutan</h3>
+      <div class="value" id="suhuAir">-- °C</div>
+      <p class="status-text">DS18B20 · Blynk V2</p>
+    </div>
+
+    <div class="card">
+      <h3>Kelembapan Udara</h3>
+      <div class="value" id="kelembapan">-- %</div>
+      <p class="status-text">DHT22 · Blynk V1</p>
+    </div>
+
+    <div class="card">
+      <h3>Suhu Udara</h3>
+      <div class="value" id="suhuUdara">-- °C</div>
+      <p class="status-text">DHT22 · Blynk V0</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- GRAFIK SENSOR -->
+<section>
+  <h2>Grafik Perubahan Data Sensor</h2>
+
+  <div class="chart-card">
+    <h3>Suhu Udara (°C)</h3>
+    <div class="chart-area">
+      <canvas id="grafikSuhuUdara"></canvas>
+    </div>
+    <p class="chart-note">Perubahan suhu udara berdasarkan waktu pembacaan.</p>
+  </div>
+
+  <div class="chart-card">
+    <h3>Kelembapan Udara (%)</h3>
+    <div class="chart-area">
+      <canvas id="grafikKelembapan"></canvas>
+    </div>
+    <p class="chart-note">Perubahan kelembapan udara berdasarkan waktu pembacaan.</p>
+  </div>
+
+  <div class="chart-card">
+    <h3>Suhu Larutan (°C)</h3>
+    <div class="chart-area">
+      <canvas id="grafikSuhuAir"></canvas>
+    </div>
+    <p class="chart-note">Perubahan suhu larutan berdasarkan waktu pembacaan.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Status Kondisi Selada</h2>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Status Lingkungan</h3>
+      <span id="statusLingkungan" class="badge warning">
+        Menunggu data
+      </span>
+      <p id="statusKeterangan" class="status-text">
+        Belum ada pembacaan sensor.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Parameter dalam Rentang Acuan</h3>
+      <div class="value" id="parameter">0/3</div>
+      <p class="status-text">
+        Jumlah parameter yang berada dalam rentang acuan dashboard.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Pembaruan Data</h3>
+      <div class="value" id="update" style="font-size:20px">
+        Menunggu
+      </div>
+      <p class="status-text">
+        Waktu pembacaan terakhir berhasil diterima.
+        Data diperiksa otomatis setiap 1 menit.
+      </p>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>Analisis DIKW</h2>
+
+  <div class="dikw-container">
+
+    <div class="dikw data">
+      <h3>DATA — Data Mentah</h3>
+      <p id="data">Menunggu data sensor.</p>
+    </div>
+
+    <div class="dikw info">
+      <h3>INFORMATION — Informasi</h3>
+      <p id="informasi">
+        Informasi akan muncul setelah data sensor diterima.
+      </p>
+    </div>
+
+    <div class="dikw knowledge">
+      <h3>KNOWLEDGE — Pengetahuan</h3>
+      <p id="knowledge">
+        Interpretasi kondisi lingkungan berdasarkan data sensor.
+      </p>
+    </div>
+
+    <div class="dikw wisdom">
+      <h3>WISDOM — Pengambilan Keputusan</h3>
+      <p id="keputusan">
+        Rekomendasi budidaya akan diberikan berdasarkan hasil analisis.
+      </p>
+    </div>
+
+    <p class="status-text" style="margin-top:18px">
+      Rentang acuan dashboard: suhu udara 15–24 °C,
+      kelembapan udara 50–70%, dan suhu larutan 18–22 °C.
+      Rentang ini merupakan acuan operasional awal, bukan
+      batas universal atau diagnosis tanaman. Sesuaikan dengan
+      varietas, fase pertumbuhan, dan sumber agronomi yang digunakan.
+      Sensor tidak mengukur EC, pH, oksigen terlarut, maupun kondisi akar.
+    </p>
+
+  </div>
+</section>
+
+<section>
+  <h2>Riwayat Data Sensor</h2>
+
+  <div class="history-card">
+
+    <p class="status-text">
+      Riwayat disimpan di browser perangkat ini.
+      Maksimal 500 pembacaan terakhir.
+    </p>
+
+    <div class="history-actions">
+      <button class="download-btn" onclick="downloadCSV()">
+        Download Riwayat CSV
+      </button>
+
+      <button class="clear-btn" onclick="hapusRiwayat()">
+        Hapus Riwayat
+      </button>
+    </div>
+
+    <p class="status-text">
+      Jumlah data tersimpan:
+      <b id="jumlahRiwayat">0</b>
+    </p>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Suhu Udara</th>
+            <th>Kelembapan</th>
+            <th>Suhu Larutan</th>
+          </tr>
+        </thead>
+
+        <tbody id="tabelRiwayat">
+          <tr>
+            <td colspan="4">Belum ada riwayat data.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Dashboard Monitoring Hidroponik Selada |
+  ESP32 + DHT22 + DS18B20 + Blynk
+</footer>
+
+<script>
+const INTERVAL = 60000;
+const MAX_HISTORY = 500;
+const MAX_CHART_POINTS = 60;
+
+let riwayat = [];
+let sedangMengambilData = false;
+
+try {
+  riwayat = JSON.parse(
+    localStorage.getItem("riwayatSelada") || "[]"
+  );
+  if (!Array.isArray(riwayat)) riwayat = [];
+} catch {
+  riwayat = [];
+}
+
+function simpanRiwayat() {
+  localStorage.setItem(
+    "riwayatSelada",
+    JSON.stringify(riwayat)
+  );
+}
+
+function formatAngka(nilai) {
+  return Number(nilai).toFixed(2);
+}
+
+// Membuat tiga grafik garis
+function buatGrafik(id, label, satuan) {
+  return new Chart(document.getElementById(id), {
+    type: "line",
+    data: {
+      labels: [],
+      datasets: [{
+        label: label,
+        data: [],
+        borderColor: "#16a34a",
+        backgroundColor: "rgba(22,163,74,0.12)",
+        borderWidth: 2,
+        tension: 0.25,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        fill: true,
+        spanGaps: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: {
+          title: {
+            display: true,
+            text: "Waktu"
+          }
+        },
+        y: {
+          title: {
+            display: true,
+            text: satuan
+          }
+        }
       },
-      body: JSON.stringify({
-        error: "BLYNK_AUTH_TOKEN belum diatur di Netlify."
-      })
-    };
+      plugins: {
+        legend: { display: true }
+      }
+    }
+  });
+}
+
+const chartUdara = buatGrafik(
+  "grafikSuhuUdara", "Suhu Udara", "°C"
+);
+
+const chartLembap = buatGrafik(
+  "grafikKelembapan", "Kelembapan Udara", "%"
+);
+
+const chartAir = buatGrafik(
+  "grafikSuhuAir", "Suhu Larutan", "°C"
+);
+
+function tambahGrafik(chart, waktu, nilai) {
+  chart.data.labels.push(waktu);
+  chart.data.datasets[0].data.push(nilai);
+
+  if (chart.data.labels.length > MAX_CHART_POINTS) {
+    chart.data.labels.shift();
+    chart.data.datasets[0].data.shift();
   }
 
-  const baseURL = "https://sgp1.blynk.cloud/external/api";
+  chart.update("none");
+}
 
-  const headers = {
-    "Content-Type": "application/json"
-  };
+function kosongkanGrafik() {
+  [chartUdara, chartLembap, chartAir].forEach(chart => {
+    chart.data.labels = [];
+    chart.data.datasets[0].data = [];
+    chart.update("none");
+  });
+}
+
+function setOfflineState(pesan = "Blynk offline") {
+  document.getElementById("status").textContent = pesan;
+
+  document.getElementById("suhuUdara").textContent = "-- °C";
+  document.getElementById("kelembapan").textContent = "-- %";
+  document.getElementById("suhuAir").textContent = "-- °C";
+
+  document.getElementById("update").textContent = "Offline";
+  document.getElementById("parameter").textContent = "--/3";
+
+  const status = document.getElementById("statusLingkungan");
+  status.textContent = "DATA TIDAK TERSEDIA";
+  status.className = "badge warning";
+
+  document.getElementById("statusKeterangan").textContent =
+    "Pemantauan dihentikan karena perangkat Blynk offline.";
+
+  document.getElementById("data").textContent =
+    "Data sensor tidak tersedia.";
+
+  document.getElementById("informasi").textContent =
+    "Menunggu koneksi Blynk kembali.";
+
+  document.getElementById("knowledge").textContent =
+    "Analisis kondisi lingkungan tidak dilakukan.";
+
+  document.getElementById("keputusan").textContent =
+    "Pemantauan akan dilanjutkan setelah Blynk online.";
+
+  kosongkanGrafik();
+}
+
+function analisisDIKW(suhuUdara, kelembapan, suhuAir) {
+  const udaraNormal = suhuUdara >= 15 && suhuUdara <= 24;
+  const lembapNormal = kelembapan >= 50 && kelembapan <= 70;
+  const airNormal = suhuAir >= 18 && suhuAir <= 22;
+
+  const jumlahNormal =
+    Number(udaraNormal) +
+    Number(lembapNormal) +
+    Number(airNormal);
+
+  document.getElementById("parameter").textContent =
+    jumlahNormal + "/3";
+
+  const masalah = [];
+
+  if (!udaraNormal) {
+    masalah.push(
+      suhuUdara > 24
+        ? "Suhu udara lebih tinggi dari rentang acuan."
+        : "Suhu udara lebih rendah dari rentang acuan."
+    );
+  }
+
+  if (!lembapNormal) {
+    masalah.push(
+      kelembapan > 70
+        ? "Kelembapan udara tinggi."
+        : "Kelembapan udara rendah."
+    );
+  }
+
+  if (!airNormal) {
+    masalah.push(
+      suhuAir > 22
+        ? "Suhu larutan lebih tinggi dari rentang acuan."
+        : "Suhu larutan lebih rendah dari rentang acuan."
+    );
+  }
+
+  document.getElementById("informasi").textContent =
+    masalah.length > 0
+      ? masalah.join(" ")
+      : "Suhu udara, kelembapan, dan suhu larutan berada dalam rentang acuan dashboard.";
+
+  document.getElementById("knowledge").textContent =
+    "Suhu udara yang tinggi dapat meningkatkan tekanan panas " +
+    "pada selada. Kelembapan tinggi dapat mengurangi " +
+    "transpirasi dan meningkatkan risiko penyakit tertentu. " +
+    "Suhu larutan yang tinggi dapat memengaruhi kondisi " +
+    "perakaran dan oksigen terlarut. Interpretasi ini " +
+    "berdasarkan parameter lingkungan yang tersedia.";
+
+  let keputusan = [];
+
+  if (suhuUdara > 24) {
+    keputusan.push(
+      "Kurangi panas di area budidaya dengan peneduhan " +
+      "yang sesuai dan perbaiki ventilasi."
+    );
+  } else if (suhuUdara < 15) {
+    keputusan.push(
+      "Lindungi tanaman dari suhu terlalu rendah dan " +
+      "pantau perubahan suhu lingkungan."
+    );
+  }
+
+  if (kelembapan > 70) {
+    keputusan.push(
+      "Tingkatkan sirkulasi udara dan hindari " +
+      "kelembapan berlebih di sekitar tajuk."
+    );
+  } else if (kelembapan < 50) {
+    keputusan.push(
+      "Pantau kebutuhan air tanaman dan kondisi " +
+      "kelembapan lingkungan."
+    );
+  }
+
+  if (suhuAir > 22) {
+    keputusan.push(
+      "Periksa suhu reservoir, kurangi paparan panas, " +
+      "dan tingkatkan sirkulasi larutan bila sesuai."
+    );
+  } else if (suhuAir < 18) {
+    keputusan.push(
+      "Pantau suhu larutan dan hindari perubahan " +
+      "suhu yang terlalu mendadak."
+    );
+  }
+
+  if (keputusan.length === 0) {
+    keputusan.push(
+      "Pertahankan kondisi lingkungan saat ini. " +
+      "Lanjutkan pemantauan suhu udara, kelembapan, " +
+      "dan suhu larutan secara berkala."
+    );
+  }
+
+  document.getElementById("keputusan").textContent =
+    keputusan.join(" ");
+
+  const status = document.getElementById("statusLingkungan");
+  const keterangan = document.getElementById("statusKeterangan");
+
+  if (jumlahNormal === 3) {
+    status.textContent = "KONDISI SESUAI ACUAN";
+    status.className = "badge good";
+    keterangan.textContent =
+      "Ketiga parameter berada dalam rentang acuan dashboard.";
+  } else if (jumlahNormal === 2) {
+    status.textContent = "PERLU PEMANTAUAN";
+    status.className = "badge warning";
+    keterangan.textContent =
+      "1 dari 3 parameter berada di luar rentang acuan.";
+  } else {
+    status.textContent = "PERLU TINDAKAN";
+    status.className = "badge danger";
+    keterangan.textContent =
+      (3 - jumlahNormal) +
+      " dari 3 parameter berada di luar rentang acuan.";
+  }
+}
+
+async function ambilData() {
+  if (sedangMengambilData) return;
+  sedangMengambilData = true;
 
   try {
-    // Memeriksa apakah perangkat ESP32 online di Blynk
-    const statusResponse = await fetch(
-      `${baseURL}/isHardwareConnected?token=${encodeURIComponent(token)}`,
-      {
-        method: "GET",
-        headers,
-        signal: AbortSignal.timeout(10000),
-        cache: "no-store"
-      }
+    const response = await fetch(
+      "/.netlify/functions/sensors",
+      { cache: "no-store" }
     );
 
-    if (!statusResponse.ok) {
-      throw new Error("Gagal memeriksa status perangkat Blynk.");
+    if (!response.ok) {
+      throw new Error("Gagal mengambil data sensor");
     }
 
-    const statusText = (await statusResponse.text()).trim();
+    const d = await response.json();
 
-    const blynkOnline =
-      statusText === "true" ||
-      statusText === "1";
-
-    // Jika offline, jangan mengambil data sensor
-    if (!blynkOnline) {
-      return {
-        statusCode: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store"
-        },
-        body: JSON.stringify({
-          blynkOnline: false,
-          V0: null,
-          V1: null,
-          V2: null
-        })
-      };
+    // Status wajib berasal dari pemeriksaan Blynk di backend.
+    if (d.blynkOnline !== true) {
+      setOfflineState();
+      return;
     }
 
-    // Mengambil data sensor hanya jika perangkat online
-    const pins = ["V0", "V1", "V2"];
+    const suhuUdara = Number(d.V0);
+    const kelembapan = Number(d.V1);
+    const suhuAir = Number(d.V2);
 
-    const results = await Promise.all(
-      pins.map(async (pin) => {
-        const response = await fetch(
-          `${baseURL}/get?token=${encodeURIComponent(token)}&${pin}`,
-          {
-            method: "GET",
-            signal: AbortSignal.timeout(10000),
-            cache: "no-store"
-          }
-        );
+    if (
+      ![suhuUdara, kelembapan, suhuAir]
+        .every(Number.isFinite)
+    ) {
+      throw new Error("Data sensor tidak valid");
+    }
 
-        if (!response.ok) {
-          throw new Error(`Gagal membaca ${pin}`);
-        }
+    document.getElementById("suhuUdara").textContent =
+      formatAngka(suhuUdara) + " °C";
 
-        const value = await response.json();
+    document.getElementById("kelembapan").textContent =
+      formatAngka(kelembapan) + " %";
 
-        const numberValue = Number(
-          Array.isArray(value) ? value[0] : value
-        );
+    document.getElementById("suhuAir").textContent =
+      formatAngka(suhuAir) + " °C";
 
-        if (!Number.isFinite(numberValue)) {
-          throw new Error(`Data ${pin} tidak valid`);
-        }
+    const waktu = new Date();
 
-        return numberValue;
-      })
+    document.getElementById("update").textContent =
+      waktu.toLocaleTimeString("id-ID");
+
+    document.getElementById("status").textContent =
+      "Data sensor berhasil diperbarui";
+
+    document.getElementById("data").textContent =
+      "Suhu udara " + formatAngka(suhuUdara) +
+      " °C; kelembapan " + formatAngka(kelembapan) +
+      "%; suhu larutan " + formatAngka(suhuAir) + " °C.";
+
+    analisisDIKW(suhuUdara, kelembapan, suhuAir);
+
+    const labelWaktu = waktu.toLocaleTimeString(
+      "id-ID",
+      { hour: "2-digit", minute: "2-digit", second: "2-digit" }
     );
 
-    return {
-      statusCode: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store"
-      },
-      body: JSON.stringify({
-        blynkOnline: true,
-        V0: results[0],
-        V1: results[1],
-        V2: results[2]
-      })
+    tambahGrafik(chartUdara, labelWaktu, suhuUdara);
+    tambahGrafik(chartLembap, labelWaktu, kelembapan);
+    tambahGrafik(chartAir, labelWaktu, suhuAir);
+
+    const catatan = {
+      waktu: waktu.toLocaleString("id-ID"),
+      suhuUdara,
+      kelembapan,
+      suhuAir
     };
+
+    riwayat.push(catatan);
+
+    if (riwayat.length > MAX_HISTORY) {
+      riwayat = riwayat.slice(-MAX_HISTORY);
+    }
+
+    simpanRiwayat();
+    tampilkanRiwayat();
 
   } catch (error) {
-    return {
-      statusCode: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store"
-      },
-      body: JSON.stringify({
-        blynkOnline: false,
-        V0: null,
-        V1: null,
-        V2: null,
-        error: error.message
-      })
-    };
+    setOfflineState("Data belum tersedia: " + error.message);
+  } finally {
+    sedangMengambilData = false;
   }
-};
+}
+
+function tampilkanRiwayat() {
+  document.getElementById("jumlahRiwayat").textContent =
+    riwayat.length;
+
+  const tbody = document.getElementById("tabelRiwayat");
+
+  if (riwayat.length === 0) {
+    tbody.innerHTML =
+      '<tr><td colspan="4">Belum ada riwayat data.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = "";
+
+  riwayat.slice().reverse().slice(0, 20).forEach(item => {
+    const row = document.createElement("tr");
+
+    [
+      item.waktu,
+      formatAngka(item.suhuUdara) + " °C",
+      formatAngka(item.kelembapan) + " %",
+      formatAngka(item.suhuAir) + " °C"
+    ].forEach(nilai => {
+      const cell = document.createElement("td");
+      cell.textContent = nilai;
+      row.appendChild(cell);
+    });
+
+    tbody.appendChild(row);
+  });
+}
+
+function downloadCSV() {
+  if (riwayat.length === 0) {
+    alert("Belum ada riwayat data untuk diunduh.");
+    return;
+  }
+
+  const header = [
+    "Waktu",
+    "Suhu Udara (C)",
+    "Kelembapan (%)",
+    "Suhu Larutan (C)"
+  ];
+
+  const rows = riwayat.map(item => [
+    item.waktu,
+    item.suhuUdara,
+    item.kelembapan,
+    item.suhuAir
+  ]);
+
+  const csv = [header, ...rows]
+    .map(row =>
+      row.map(value =>
+        '"' + String(value).replace(/"/g, '""') + '"'
+      ).join(",")
+    )
+    .join("\n");
+
+  const blob = new Blob(
+    ["\uFEFF" + csv],
+    { type: "text/csv;charset=utf-8;" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "riwayat_sensor_selada.csv";
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+function hapusRiwayat() {
+  if (!confirm("Yakin ingin menghapus seluruh riwayat?")) {
+    return;
+  }
+
+  riwayat = [];
+  simpanRiwayat();
+  tampilkanRiwayat();
+}
+
+tampilkanRiwayat();
+ambilData();
+
+setInterval(ambilData, INTERVAL);
+</script>
+
+</body>
+</html>

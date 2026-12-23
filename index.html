@@ -7,9 +7,7 @@
 <title>Monitoring Hidroponik Selada</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -24,13 +22,8 @@ header {
   padding: 25px;
 }
 
-header h1 {
-  margin: 0 0 8px;
-}
-
-header p {
-  margin: 0 0 12px;
-}
+header h1 { margin: 0 0 8px; }
+header p { margin: 0 0 12px; }
 
 #status {
   display: inline-block;
@@ -47,9 +40,7 @@ main {
   padding: 22px;
 }
 
-section {
-  margin-bottom: 25px;
-}
+section { margin-bottom: 25px; }
 
 h2 {
   font-size: 21px;
@@ -96,19 +87,29 @@ h2 {
   font-weight: bold;
 }
 
-.good {
-  background: #dcfce7;
-  color: #166534;
+.good { background: #dcfce7; color: #166534; }
+.warning { background: #fef3c7; color: #92400e; }
+.danger { background: #fee2e2; color: #991b1b; }
+
+/* Grafik */
+.chart-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+  margin-bottom: 16px;
 }
 
-.warning {
-  background: #fef3c7;
-  color: #92400e;
+.chart-area {
+  position: relative;
+  width: 100%;
+  height: 260px;
 }
 
-.danger {
-  background: #fee2e2;
-  color: #991b1b;
+.chart-note {
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 10px;
 }
 
 /* DIKW */
@@ -126,15 +127,12 @@ h2 {
   color: #ffffff !important;
 }
 
-.dikw:last-child {
-  margin-bottom: 0;
-}
+.dikw:last-child { margin-bottom: 0; }
 
 .dikw h3 {
   margin: 0 0 12px;
   font-size: 18px;
   color: #ffffff !important;
-  font-weight: bold;
 }
 
 .dikw p {
@@ -143,25 +141,12 @@ h2 {
   color: #ffffff !important;
 }
 
-.data {
-  background: #0f766e;
-}
+.data { background: #0f766e; }
+.info { background: #0891b2; }
+.knowledge { background: #2563eb; }
+.wisdom { background: #7c3aed; }
 
-.info {
-  background: #0891b2;
-}
-
-.knowledge {
-  background: #2563eb;
-}
-
-.wisdom {
-  background: #7c3aed;
-}
-
-.dikw * {
-  color: #ffffff !important;
-}
+.dikw * { color: #ffffff !important; }
 
 /* Riwayat */
 .history-card {
@@ -187,17 +172,12 @@ button {
   cursor: pointer;
 }
 
-.download-btn {
-  background: #166534;
-  color: white;
-}
-
-.clear-btn {
-  background: #475569;
-  color: white;
-}
+.download-btn { background: #166534; color: white; }
+.clear-btn { background: #475569; color: white; }
 
 .table-wrapper {
+  max-height: 320px;
+  overflow-y: auto;
   overflow-x: auto;
 }
 
@@ -217,6 +197,9 @@ th, td {
 th {
   background: #f8fafc;
   color: #475569;
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 footer {
@@ -227,27 +210,16 @@ footer {
 }
 
 @media (max-width: 600px) {
-  header {
-    padding: 20px;
-  }
-
-  main {
-    padding: 15px;
-  }
-
-  .value {
-    font-size: 26px;
-  }
-
-  .dikw-container {
-    padding: 12px;
-  }
-
-  .dikw {
-    padding: 16px;
-  }
+  header { padding: 20px; }
+  main { padding: 15px; }
+  .value { font-size: 26px; }
+  .dikw-container { padding: 12px; }
+  .dikw { padding: 16px; }
+  .chart-card { padding: 14px; }
 }
 </style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -262,7 +234,6 @@ footer {
 
 <section>
   <h2>Data Hasil Sensor</h2>
-
   <div class="grid">
 
     <div class="card">
@@ -283,6 +254,35 @@ footer {
       <p class="status-text">DHT22 · Blynk V0</p>
     </div>
 
+  </div>
+</section>
+
+<!-- GRAFIK SENSOR -->
+<section>
+  <h2>Grafik Perubahan Data Sensor</h2>
+
+  <div class="chart-card">
+    <h3>Suhu Udara (°C)</h3>
+    <div class="chart-area">
+      <canvas id="grafikSuhuUdara"></canvas>
+    </div>
+    <p class="chart-note">Perubahan suhu udara berdasarkan waktu pembacaan.</p>
+  </div>
+
+  <div class="chart-card">
+    <h3>Kelembapan Udara (%)</h3>
+    <div class="chart-area">
+      <canvas id="grafikKelembapan"></canvas>
+    </div>
+    <p class="chart-note">Perubahan kelembapan udara berdasarkan waktu pembacaan.</p>
+  </div>
+
+  <div class="chart-card">
+    <h3>Suhu Larutan (°C)</h3>
+    <div class="chart-area">
+      <canvas id="grafikSuhuAir"></canvas>
+    </div>
+    <p class="chart-note">Perubahan suhu larutan berdasarkan waktu pembacaan.</p>
   </div>
 </section>
 
@@ -330,9 +330,7 @@ footer {
 
     <div class="dikw data">
       <h3>DATA — Data Mentah</h3>
-      <p id="data">
-        Menunggu data sensor.
-      </p>
+      <p id="data">Menunggu data sensor.</p>
     </div>
 
     <div class="dikw info">
@@ -425,13 +423,16 @@ footer {
 <script>
 const INTERVAL = 60000;
 const MAX_HISTORY = 500;
+const MAX_CHART_POINTS = 60;
 
 let riwayat = [];
+let sedangMengambilData = false;
 
 try {
   riwayat = JSON.parse(
     localStorage.getItem("riwayatSelada") || "[]"
   );
+  if (!Array.isArray(riwayat)) riwayat = [];
 } catch {
   riwayat = [];
 }
@@ -445,6 +446,114 @@ function simpanRiwayat() {
 
 function formatAngka(nilai) {
   return Number(nilai).toFixed(2);
+}
+
+// Membuat tiga grafik garis
+function buatGrafik(id, label, satuan) {
+  return new Chart(document.getElementById(id), {
+    type: "line",
+    data: {
+      labels: [],
+      datasets: [{
+        label: label,
+        data: [],
+        borderColor: "#16a34a",
+        backgroundColor: "rgba(22,163,74,0.12)",
+        borderWidth: 2,
+        tension: 0.25,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        fill: true,
+        spanGaps: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: {
+          title: {
+            display: true,
+            text: "Waktu"
+          }
+        },
+        y: {
+          title: {
+            display: true,
+            text: satuan
+          }
+        }
+      },
+      plugins: {
+        legend: { display: true }
+      }
+    }
+  });
+}
+
+const chartUdara = buatGrafik(
+  "grafikSuhuUdara", "Suhu Udara", "°C"
+);
+
+const chartLembap = buatGrafik(
+  "grafikKelembapan", "Kelembapan Udara", "%"
+);
+
+const chartAir = buatGrafik(
+  "grafikSuhuAir", "Suhu Larutan", "°C"
+);
+
+function tambahGrafik(chart, waktu, nilai) {
+  chart.data.labels.push(waktu);
+  chart.data.datasets[0].data.push(nilai);
+
+  if (chart.data.labels.length > MAX_CHART_POINTS) {
+    chart.data.labels.shift();
+    chart.data.datasets[0].data.shift();
+  }
+
+  chart.update("none");
+}
+
+function kosongkanGrafik() {
+  [chartUdara, chartLembap, chartAir].forEach(chart => {
+    chart.data.labels = [];
+    chart.data.datasets[0].data = [];
+    chart.update("none");
+  });
+}
+
+function setOfflineState(pesan = "Blynk offline") {
+  document.getElementById("status").textContent = pesan;
+
+  document.getElementById("suhuUdara").textContent = "-- °C";
+  document.getElementById("kelembapan").textContent = "-- %";
+  document.getElementById("suhuAir").textContent = "-- °C";
+
+  document.getElementById("update").textContent = "Offline";
+  document.getElementById("parameter").textContent = "--/3";
+
+  const status = document.getElementById("statusLingkungan");
+  status.textContent = "DATA TIDAK TERSEDIA";
+  status.className = "badge warning";
+
+  document.getElementById("statusKeterangan").textContent =
+    "Pemantauan dihentikan karena perangkat Blynk offline.";
+
+  document.getElementById("data").textContent =
+    "Data sensor tidak tersedia.";
+
+  document.getElementById("informasi").textContent =
+    "Menunggu koneksi Blynk kembali.";
+
+  document.getElementById("knowledge").textContent =
+    "Analisis kondisi lingkungan tidak dilakukan.";
+
+  document.getElementById("keputusan").textContent =
+    "Pemantauan akan dilanjutkan setelah Blynk online.";
+
+  kosongkanGrafik();
 }
 
 function analisisDIKW(suhuUdara, kelembapan, suhuAir) {
@@ -571,6 +680,9 @@ function analisisDIKW(suhuUdara, kelembapan, suhuAir) {
 }
 
 async function ambilData() {
+  if (sedangMengambilData) return;
+  sedangMengambilData = true;
+
   try {
     const response = await fetch(
       "/.netlify/functions/sensors",
@@ -583,10 +695,11 @@ async function ambilData() {
 
     const d = await response.json();
 
-    // Pemetaan sesuai datastream Blynk:
-    // V0 = suhu udara DHT22
-    // V1 = kelembapan DHT22
-    // V2 = suhu larutan DS18B20
+    // Status wajib berasal dari pemeriksaan Blynk di backend.
+    if (d.blynkOnline !== true) {
+      setOfflineState();
+      return;
+    }
 
     const suhuUdara = Number(d.V0);
     const kelembapan = Number(d.V1);
@@ -623,6 +736,15 @@ async function ambilData() {
 
     analisisDIKW(suhuUdara, kelembapan, suhuAir);
 
+    const labelWaktu = waktu.toLocaleTimeString(
+      "id-ID",
+      { hour: "2-digit", minute: "2-digit", second: "2-digit" }
+    );
+
+    tambahGrafik(chartUdara, labelWaktu, suhuUdara);
+    tambahGrafik(chartLembap, labelWaktu, kelembapan);
+    tambahGrafik(chartAir, labelWaktu, suhuAir);
+
     const catatan = {
       waktu: waktu.toLocaleString("id-ID"),
       suhuUdara,
@@ -640,8 +762,9 @@ async function ambilData() {
     tampilkanRiwayat();
 
   } catch (error) {
-    document.getElementById("status").textContent =
-      "Data belum tersedia: " + error.message;
+    setOfflineState("Data belum tersedia: " + error.message);
+  } finally {
+    sedangMengambilData = false;
   }
 }
 
